@@ -25,6 +25,9 @@ const P=(u,x)=>rpc(u,'add_person',{p_sabla:A.id,p:{sex:'f',alive:true,display:'f
 d=(await load(fam)).v;t('hidden name never reaches a member',!JSON.stringify(d).includes('اسم محجوب'));t('supervisor sees it',JSON.stringify((await load(sup)).v).includes('اسم محجوب'));
 t('member and supervisor cannot change the front page',(await rpc(fam,'set_main',{p_person:hid})).s===403&&(await rpc(sup,'set_main',{p_person:hid})).s===403&&(await rpc(own2,'set_main',{p_person:hid})).s===403);
 const hf=A.id+'/hid.jpg';t('owner uploads',await up(own,hf)===200);const hid2=(await P(own,{name:'صورة محجوبة',display:'name',photo:hf})).v;t('photo of name-only person is not signed for member',!(await sign(fam,hf)));t('photo path is not leaked',!JSON.stringify((await load(fam)).v).includes('hid.jpg'));
+for(const[n,u]of[['member',fam],['supervisor',sup],['other admin',own2],['stranger',str]])t(n+' cannot import a book',(await rpc(u,'import_book',{p_sabla:A.id,p:{entries:[{type:'chapter',title:'x'}]}})).s===403);
+t('admin cannot import a file he did not upload',(await rpc(own,'import_book',{p_sabla:A.id,p:{entries:[{type:'photo',file:C.id+'/a.jpg'}]}})).s===403);
+for(const n of['my_sablas','load_sabla','new_code'])t('visitor without a session is locked out of '+n,(await rpc(null,n,n==='my_sablas'?{}:{p_sabla:A.id})).s===403);
 const E=(u,x,s=A.id)=>rpc(u,'add_entry',{p_sabla:s,p:{type:'text',by:'عضو',body:'نص',vis:'fam',...x}});
 const e1=(await E(fam,{body:'ذكرى تنتظر'})).v;d=(await load(sup)).v;t('member entry waits',d.entries.find(e=>e.id===e1).status==='wait');
 const r4=await ask(str,'غريب');await rpc(sup,'decide_request',{p_id:r4.v.id,p_ok:true});t('another member does not see the waiting entry',!JSON.stringify((await load(str)).v).includes('ذكرى تنتظر'));
