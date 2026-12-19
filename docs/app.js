@@ -10,22 +10,25 @@ const code3=c=>c.slice(0,3)+' '+c.slice(3),key4=k=>k.match(/.{4}/g).join('-');
 const KNOW={lived:'شهادة مباشرة',heard:'رواية منقولة',doc:'معها وثيقة',book:'من الكتاب'},VIS={pub:'عام للناس',fam:'للسبلة فقط',sup:'للمشرفين فقط'},ROLE={own:'الأدمن',sup:'مشرف',fam:'عضو'};
 
 /* ---------- connection ---------- */
-const sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'sablah'}});
+// No request may hang: weak mobile signal gives up after 8 seconds (uploads may take longer).
+const limited=(u,o={})=>{const up=/\/storage\/v1\/object\/media\//.test(u.url||u)&&o.method!=='DELETE',c=new AbortController,t=setTimeout(()=>c.abort(),up?3e5:8e3);o.signal?.addEventListener('abort',()=>c.abort());return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
+const sb=supabase.createClient(CFG.url,CFG.key,{global:{fetch:limited},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'sablah'}});
 const S={list:[],asked:[],cur:null,d:null,url:new Map,signed:0};
 class Say extends Error{}
 async function rpc(n,a={}){
   let r;try{r=await sb.rpc(n,a)}catch{throw new Say('لا يوجد اتصال بالشبكة. جرّب بعد قليل.')}
   if(!r.error)return r.data;const m=r.error.message||'';
-  throw new Say(/denied/.test(m)?'هذا الأمر ليس من صلاحياتك في هذه السبلة.':/slow/.test(m)?'محاولات كثيرة. انتظر ساعة ثم جرّب.':/fetch|network|load failed/i.test(m)?'لا يوجد اتصال بالشبكة. جرّب بعد قليل.':/check constraint/.test(m)?'أحد الحقول ناقص أو أطول من المسموح.':'لم يكتمل الطلب. جرّب مرة أخرى.');
+  throw new Say(/denied/.test(m)?'هذا الأمر ليس من صلاحياتك في هذه السبلة.':/slow/.test(m)?'محاولات كثيرة. انتظر ساعة ثم جرّب.':/fetch|network|load failed|abort/i.test(m)?'لا يوجد اتصال بالشبكة. جرّب بعد قليل.':/check constraint/.test(m)?'أحد الحقول ناقص أو أطول من المسموح.':'لم يكتمل الطلب. جرّب مرة أخرى.');
 }
 const session=async()=>(await sb.auth.getSession()).data.session;
 async function enter(){if(await session())return;const{error}=await sb.auth.signInAnonymously();if(error)throw new Say('تعذّر فتح الباب الآن. تأكد من الشبكة وجرّب بعد قليل.')}
+const again2=async f=>{try{return await f()}catch(e){if(!/اتصال/.test(e.message))throw e;return f()}};
 async function refresh(){
   if(!await session()){S.list=[];S.asked=[];S.cur=S.d=null;return}
-  const m=await rpc('my_sablas');S.list=m.in;S.asked=m.asked;
+  const m=await again2(()=>rpc('my_sablas'));S.list=m.in;S.asked=m.asked;
   const want=store.get('cur'),c=S.list.find(x=>x.id===want)||S.list[0];
   if(!c){S.cur=S.d=null;return}
-  S.cur=c.id;store.set('cur',c.id);S.d=await rpc('load_sabla',{p_sabla:c.id});await sign();
+  S.cur=c.id;store.set('cur',c.id);S.d=await again2(()=>rpc('load_sabla',{p_sabla:c.id}));await sign();
 }
 async function sign(force){
   const f=[...S.d.entries.flatMap(e=>[e.file,...(e.meta?.files||[])]),...S.d.people.map(p=>p.photo)].filter(Boolean);
@@ -298,5 +301,11 @@ addEventListener('hashchange',()=>draw());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.d&&!busy&&Date.now()-S.signed>45*60e3)refresh().then(()=>{if(!$('form'))draw(1)}).catch(()=>{})});
 setInterval(async()=>{if(document.hidden||!S.d||busy)return;try{const m=await rpc('my_sablas');if(S.d&&!busy&&!m.in.some(x=>x.id===S.cur)){await refresh();location.hash='#/';draw();toast('لم تعد عضواً في هذه السبلة.')}}catch{}},2e4);
 document.fonts?.ready.then(()=>drawTree(1));document.fonts?.addEventListener('loadingdone',()=>drawTree(1));addEventListener('resize',()=>drawTree(1));
-(async()=>{font();try{await refresh();draw()}catch(e){$('#main').innerHTML=page('لا يوجد اتصال',`<p class="lead">${esc(e.message||'')}</p><button class="btn wide" id="rt">جرّب مرة أخرى</button>`);$('#rt').onclick=()=>location.reload()}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+(async()=>{font();try{await Promise.race([refresh(),new Promise((_,j)=>setTimeout(()=>j(new Say('الشبكة بطيئة أو مقطوعة الآن. لم يضع شيء من السبلة.')),25e3))]);draw()}catch(e){$('#main').innerHTML=page('لا يوجد اتصال',`<p class="lead">${esc(e.message||'')}</p><button class="btn wide" id="rt">جرّب مرة أخرى</button>`);$('#rt').onclick=()=>location.reload()}
+if('serviceWorker'in navigator){
+  const had=navigator.serviceWorker.controller;let fresh=false;
+  // a new release is ready: switch to it, but never while someone is writing or recording
+  const swap=()=>{if(fresh&&!busy&&!REC&&!FILE&&!$('#main form')&&!$('dialog[open]'))location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});addEventListener('hashchange',()=>setTimeout(swap,50));
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+}})();

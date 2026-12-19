@@ -14,7 +14,7 @@ h1,h2,h3{font-family:Amiri,"Noto Naskh Arabic",serif;font-weight:700;line-height
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}a{color:inherit;text-decoration:none}img,video{display:block;max-width:100%}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:4px}main:focus{outline:none}
 .w{max-width:680px;margin:0 auto;padding-inline:var(--pad);width:100%}
-.wait{padding:40vh 24px;text-align:center}body>noscript{display:block;background:var(--ivory)}
+.wait{padding:40vh 24px;text-align:center}.wait .btn{margin-top:18px}body>noscript{display:block;background:var(--ivory)}
 header{position:sticky;top:0;z-index:20;background:var(--night);color:var(--ivory);padding-top:env(safe-area-inset-top)}header .w{height:var(--top);display:flex;align-items:center;gap:10px;max-width:1080px}
 .brand{font:700 23px/1 Amiri;margin-inline-end:auto;color:var(--lit);padding:10px 0 6px;white-space:nowrap}
 .hb{min-height:44px;min-width:44px;justify-content:center;padding:0 15px;border:1px solid #4A6F65;border-radius:22px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}.hb b{background:var(--lit);color:var(--night);border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px;line-height:1}
