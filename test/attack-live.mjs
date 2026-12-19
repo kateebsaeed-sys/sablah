@@ -39,6 +39,7 @@ const sf=A.id+'/sec.jpg';await up(own,sf);const e2=(await E(own,{type:'photo',fi
 t('member cannot reference a file he did not upload',(await E(fam,{type:'photo',file:sf})).s===403);t('member cannot forge a chapter',(await E(fam,{type:'chapter'})).s===403);t('member cannot add to another sabla',(await E(fam,{},C.id)).s===403);t('cannot upload into another sabla',await up(fam,C.id+'/a.jpg')===403);t('cannot upload outside a folder',await up(fam,'a.jpg')===403);
 t('entry cannot point at a person of another sabla',(await E(own2,{person:hid},C.id)).s===403);
 // secrecy
+t('only the admin reads the log',(await load(own)).v.log.length>0&&(await load(sup)).v.log.length===0&&(await load(fam)).v.log.length===0);
 const LA=async u=>(await load(u)).v,sec=await user();const rh=await rpc(sec,'ask_join',{p_code:A.code,p_name:'اسم سري',p_relation:'بنت',p_reference:'الأدمن',p_hidden:true});
 let o1=await LA(own),s1=await LA(sup);t('admin sees the secret request',o1.requests.some(r=>r.name==='اسم سري'&&r.hidden));t('supervisor sees no trace of it',!JSON.stringify(s1).includes('اسم سري'));t('supervisor cannot decide it',(await rpc(sup,'decide_request',{p_id:rh.v.id,p_ok:true})).s===403);
 await rpc(own,'decide_request',{p_id:rh.v.id,p_ok:true});const me1=await LA(sec),sid=me1.me.id;t('secret member enters and knows she is secret',me1.lv===1&&me1.me.hidden);o1=await LA(own);t('admin sees her in the list',o1.members.some(m=>m.id===sid&&m.hidden));
