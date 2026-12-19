@@ -120,7 +120,7 @@ function drawTree(still){
 }
 V.person=id=>{
   const p=P(id);if(!p)return V.gone();const ms=S.d.entries.filter(e=>e.person===id&&e.status==='ok'&&['voice','text','photo','video'].includes(e.type)),kids=S.d.people.filter(x=>x.of===id);
-  return`<section class="sec"><div class="w">${back('#/tree','الشجرة')}${p.photo&&src(p.photo)?`<button class="im por" data-act="pic" data-f="${esc(p.photo)}" data-t="${esc(nm(p))}"><img src="${src(p.photo)}" alt="صورة ${esc(nm(p))}"></button>`:''}<h1 class="hd">${esc(nm(p))}</h1>${p.title?`<p class="r">${esc(p.title)}</p>`:relOf(p)&&p.name?`<p class="r">${esc(relOf(p))}</p>`:''}${p.years?`<p>${esc(p.years)}</p>`:''}${p.intro?`<div class="tx">${paras(p.intro)}</div>`:''}${p.id===S.d.sabla.main_person&&ok('chapter').length?'<p><a class="lnk" href="#/">اقرأ سيرته كاملة</a></p>':''}${kids.length?`<p class="by">مرتبط به: ${kids.map(k=>`<a class="lnk" href="#/person/${k.id}">${esc(nm(k))}</a>`).join('، ')}</p>`:''}
+  return`<section class="sec"><div class="w">${back('#/tree','الشجرة')}${p.photo&&src(p.photo)?`<button class="im por" data-act="pic" data-f="${esc(p.photo)}" data-t="${esc(nm(p))}"><img src="${src(p.photo)}" alt="صورة ${esc(nm(p))}"></button>`:''}<h1 class="hd">${esc(nm(p))}</h1>${p.title?`<p class="r">${esc(p.title)}</p>`:relOf(p)&&p.name?`<p class="r">${esc(relOf(p))}</p>`:''}${p.years?`<p>${esc(p.years)}</p>`:''}${p.intro?`<div class="tx">${paras(p.intro)}</div>`:''}${p.id===S.d.sabla.main_person&&ok('chapter').length?'<p><a class="lnk" href="#/">اقرأ سيرته كاملة</a></p>':''}${ok('place').filter(e=>e.person===id).length?`<h2 class="hd pls">أماكن في قصته</h2>${ok('place').filter(e=>e.person===id).map(e=>`<a class="pl" href="#/places/${e.id}">${ic('pin')}<span><b>${esc(e.title)}</b>${esc(e.meta?.short||'')}</span></a>`).join('')}`:''}${kids.length?`<p class="by">مرتبط به: ${kids.map(k=>`<a class="lnk" href="#/person/${k.id}">${esc(nm(k))}</a>`).join('، ')}</p>`:''}
   ${mayAdd()?`<div class="stack"><a class="btn wide" href="#/add/voice?person=${id}">${ic('mic')} احكِ عنه بصوتك</a><a class="btn o wide" href="#/add/person?of=${id}">أضف قريباً له</a></div>`:''}${tools(p,'person')}${lv()>2&&id!==S.d.sabla.main_person?`<button class="lnk" data-act="front" data-id="${id}">اجعله صاحب الصفحة الأولى</button>`:''}${ms.map(mem).join('')}</div></section>`};
 V.gone=()=>page('لم نجد هذه الصفحة',`<p class="lead">ربما حُذفت، أو ليست متاحة لك.</p><a class="btn wide" href="#/">الرئيسية</a>`);
 
@@ -289,7 +289,7 @@ function draw(keep){
   $('#top').innerHTML=`<div class="w"><a class="brand" href="#/">ذاكرة القبائل</a><button class="hb" data-act="size" aria-label="غيّر حجم الخط">الخط</button>${inn?`<a class="hb" href="#/sabla">السبلة${n?`<b>${n}</b>`:''}</a>`:''}</div>`;
   $('#rec')&&recorder($('#rec'));
   if(a==='tree'){if(!keep)TK=0;requestAnimationFrame(()=>drawTree())}
-  if(a==='places'&&inn)explorer($('#xm'),$('#xo'),ok('place'),p=>placeBox(p));
+  if(a==='places'&&inn){explorer($('#xm'),$('#xo'),ok('place'),p=>placeBox(p));const e=b&&E(b);if(e?.type==='place')mapReady().then(()=>placeBox(e))}
   if(a===''&&inn&&$('#jm'))journey($('#jm'),$('#jc'),$$('.stn').map(el=>({el,cam:JSON.parse(el.dataset.cam)})).filter(s=>s.cam));
   if(land)feed();
   if(keep)scrollTo(0,y);else{scrollTo(0,0);M.focus({preventScroll:true})}
